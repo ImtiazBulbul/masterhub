@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="bn" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Dashboard Hub</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f6ff',
+                            100: '#e0edff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome CDN for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+        }
+        .dark .glass-panel {
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(12px);
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.4); border-radius: 9999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.6); }
+
+        /* Drag and Drop Visual Feedback */
+        .dragging-item {
+            opacity: 0.45;
+            background: rgba(59, 130, 246, 0.12);
+            border: 1px dashed #3b82f6;
+        }
+        .drag-over-top {
+            border-top: 2px solid #2563eb !important;
+        }
+        .drag-over-bottom {
+            border-bottom: 2px solid #2563eb !important;
+        }
+        .drag-handle {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 dark:bg-gray-950 dark:text-gray-100 flex h-screen overflow-hidden antialiased text-base">
+
+    <!-- MOBILE OVERLAY -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-30 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col justify-between z-40 transition-all duration-300 transform -translate-x-full md:translate-x-0 shrink-0 shadow-lg md:shadow-none">
+        <div>
+            <!-- Header Logo -->
+            <div class="h-20 flex items-center justify-between px-6 border-b border-gray-200 dark:border-gray-800">
+                <div class="flex items-center gap-3.5 cursor-pointer" onclick="switchView('overview')">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-lg shadow-blue-500/25">
+                        <i class="fa-solid fa-layer-group text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg tracking-tight leading-tight">MasterHub</h1>
+                        <p class="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest">Web OS</p>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white p-2">
+                    <i class="fa-solid fa-xmark text-2xl"></i>
+                </button>
+            </div>
+
+            <!-- Nav Items -->
+            <div class="p-4 space-y-6 custom-scrollbar overflow-y-auto max-h-[calc(100vh-10rem)]">
+                <div>
+                    <div class="text-xs font-extrabold text-gray-400 dark:text-gray-500 px-3 pb-2.5 uppercase tracking-wider" data-i18n="mainMenu">প্রধান মেনু</div>
+                    <button onclick="switchView('overview')" id="nav-overview" class="nav-item w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-bold transition-all bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                        <i class="fa-solid fa-grip text-lg w-6 text-center"></i>
+                        <span data-i18n="overview">ওভারভিউ</span>
+                    </button>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between px-3 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider" data-i18n="customApps">কাস্টম অ্যাপস</span>
+                            <!-- App Count Badge -->
+                            <span id="app-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">0</span>
+                        </div>
+                        <button onclick="openAddAppModal()" class="text-xs text-blue-600 dark:text-blue-400 hover:underline font-bold bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 rounded-lg" data-i18n="addBtn">+ যুক্ত করুন</button>
+                    </div>
+                    <div class="space-y-1.5" id="custom-apps-list">
+                        <!-- Dynamic Draggable Sidebar Custom Apps Injected Here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-gray-200 dark:border-gray-800 space-y-1.5">
+            <button onclick="openModal('deploy-modal')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all">
+                <i class="fa-solid fa-cloud-arrow-up text-blue-500 text-base w-5 text-center"></i>
+                <span data-i18n="deployGuide">হোস্টিং ও ডোমেইন গাইড</span>
+            </button>
+            <button onclick="openModal('backup-modal')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all">
+                <i class="fa-solid fa-database text-amber-500 text-base w-5 text-center"></i>
+                <span data-i18n="backupImport">ডাটা ব্যাকআপ / ইম্পোর্ট</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+        
+        <!-- TOP NAVBAR -->
+        <header class="h-20 border-b border-gray-200 dark:border-gray-800 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md px-5 sm:px-8 flex items-center justify-between z-10 shadow-sm">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="md:hidden text-gray-700 dark:text-gray-200 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div id="topbar-title" class="text-base sm:text-lg font-extrabold text-gray-800 dark:text-gray-100" data-i18n="topbarOverview">
+                    মাস্টার ড্যাশবোর্ড ওভারভিউ
+                </div>
+            </div>
+
+            <!-- Right Controls -->
+            <div class="flex items-center gap-2.5">
+                <!-- Language Toggle Button -->
+                <button onclick="toggleLanguage()" class="px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 font-bold text-xs bg-gray-50 dark:bg-gray-800 text-blue-600 dark:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-all flex items-center gap-1.5 shadow-sm" title="ভাষা পরিবর্তন / Switch Language">
+                    <i class="fa-solid fa-language text-base"></i>
+                    <span id="lang-btn-text">EN</span>
+                </button>
+
+                <!-- Theme Toggle Button -->
+                <button onclick="toggleTheme()" class="p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all shadow-sm" title="থিম পরিবর্তন">
+                    <i id="theme-icon" class="fa-solid fa-sun text-base"></i>
+                </button>
+
+                <!-- Fullscreen Toggle Button -->
+                <button onclick="toggleFullscreen()" class="p-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all shadow-sm hidden sm:block" title="ফুলস্ক্রিন মোড">
+                    <i class="fa-solid fa-expand text-base"></i>
+                </button>
+
+                <!-- Add App Fast CTA -->
+                <button onclick="openAddAppModal()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-md shadow-blue-500/20 transition-all">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    <span class="hidden sm:inline" data-i18n="newApp">নতুন অ্যাপ</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- DYNAMIC CONTENT CONTAINERS -->
+        <main class="flex-1 overflow-y-auto custom-scrollbar relative bg-gray-100/60 dark:bg-gray-950/50">
+            
+            <!-- OVERVIEW VIEW -->
+            <div id="view-overview" class="p-5 sm:p-8 lg:p-10 max-w-7xl mx-auto space-y-8">
+                
+                <!-- Hero Banner -->
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-8 sm:p-10 text-white shadow-xl shadow-indigo-500/10">
+                    <div class="relative z-10 max-w-3xl space-y-4">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="px-3.5 py-1.5 rounded-full bg-white/20 text-white text-xs font-bold backdrop-blur-md" data-i18n="portableBadge">১০০% পোর্টেবল ড্যাশবোর্ড</span>
+                            <span id="hero-app-count-badge" class="px-3.5 py-1.5 rounded-full bg-white/30 text-white text-xs font-extrabold backdrop-blur-md">ইনস্টল করা অ্যাপ: ০</span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight" data-i18n="heroTitle">আপনার সমস্ত প্রয়োজনীয় অ্যাপস এক জায়গায়!</h2>
+                        <p class="text-blue-100 text-xs sm:text-sm leading-relaxed" data-i18n="heroDesc">
+                            আপনার নিজস্ব কাস্টম অ্যাপস বা ওয়েবসাইট ইনজেক্ট করুন এবং খুব সহজেই GitHub Pages বা Netlify-তে বিনামূল্যে হোস্ট করুন।
+                        </p>
+                        <div class="pt-3 flex flex-wrap gap-3.5">
+                            <button onclick="openAddAppModal()" class="px-5 py-2.5 bg-white text-blue-600 font-extrabold rounded-xl text-xs shadow-lg hover:bg-blue-50 transition-all" data-i18n="addCustomAppHero">
+                                + কাস্টম অ্যাপ যুক্ত করুন
+                            </button>
+                            <button onclick="openModal('deploy-modal')" class="px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl text-xs backdrop-blur-md border border-white/20 transition-all" data-i18n="deployGuideHero">
+                                হোস্ট করার নিয়ম দেখুন
+                            </button>
+                            <!-- Data Backup / Import Button inside Hero Box -->
+                            <button onclick="openModal('backup-modal')" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs shadow-lg backdrop-blur-md flex items-center gap-2 transition-all">
+                                <i class="fa-solid fa-database text-xs"></i>
+                                <span data-i18n="backupImport">ডাটা ব্যাকআপ / ইম্পোর্ট</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="flex flex-col sm:flex-row gap-4 items-center justify-between">
+                    <div class="relative w-full sm:w-96">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-base"></i>
+                        <input type="text" id="app-search" oninput="renderAppsGrid()" placeholder="অ্যাপ খুঁজুন..." class="w-full pl-11 pr-4 py-3 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow-sm">
+                    </div>
+                </div>
+
+                <!-- App Cards Grid -->
+                <div>
+                    <h3 class="text-xs font-extrabold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-5" data-i18n="appCollection">অ্যাপ্লিকেশন কালেকশন</h3>
+                    <div id="apps-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                        <!-- Dynamic Custom App Cards injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- APP CONTAINER VIEW (for iframe/custom app injection) -->
+            <div id="view-app" class="h-full w-full hidden flex-col">
+                <!-- App Action Bar -->
+                <div class="h-12 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-5 flex items-center justify-between text-xs">
+                    <span id="active-app-status" class="text-gray-600 dark:text-gray-300 font-bold text-xs">রানিং অ্যাপ</span>
+                    <div class="flex items-center gap-3">
+                        <button onclick="reloadActiveApp()" class="p-1.5 text-gray-500 hover:text-gray-800 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" title="রিলোড করুন">
+                            <i class="fa-solid fa-rotate-right text-sm"></i>
+                        </button>
+                        <button onclick="switchView('overview')" class="p-1.5 text-gray-500 hover:text-gray-800 dark:hover:text-white rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800" title="বন্ধ করুন">
+                            <i class="fa-solid fa-xmark text-base"></i>
+                        </button>
+                    </div>
+                </div>
+                <!-- App Frame/Canvas Container -->
+                <div id="app-canvas-container" class="flex-1 w-full h-full relative overflow-hidden bg-white dark:bg-gray-950">
+                    <!-- App Code or iframe loaded dynamically -->
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- EXIT TOAST POPUP -->
+    <div id="exit-toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-gray-900/95 dark:bg-gray-800/95 text-white text-xs sm:text-sm font-bold shadow-2xl border border-gray-700/60 backdrop-blur-md transition-all duration-300 opacity-0 translate-y-4 pointer-events-none flex items-center gap-2.5 whitespace-nowrap">
+        <i class="fa-solid fa-circle-info text-blue-400"></i>
+        <span id="exit-toast-text">অ্যাপ বন্ধ করতে আবার ব্যাক বাটনে চাপুন</span>
+    </div>
+
+    <!-- ADD / EDIT CUSTOM APP MODAL -->
+    <div id="add-app-modal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl space-y-5 p-6 sm:p-8">
+            <div class="flex justify-between items-center border-b border-gray-200 dark:border-gray-800 pb-4">
+                <h3 id="modal-app-title" class="font-extrabold text-base sm:text-lg" data-i18n="addAppTitle">নতুন কাস্টম অ্যাপ যুক্ত করুন</h3>
+                <button onclick="closeModal('add-app-modal')" class="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <form id="add-app-form" onsubmit="saveCustomApp(event)" class="space-y-4 text-xs">
+                <!-- Hidden Input for Editing App ID -->
+                <input type="hidden" id="edit-app-id" value="">
+
+                <!-- Dual Language Name Fields -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1.5" data-i18n="appNameBnLabel">অ্যাপের নাম (বাংলা) *</label>
+                        <input type="text" id="new-app-title-bn" required placeholder="যেমন: আমার পোর্টফোলিও" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1.5" data-i18n="appNameEnLabel">App Name (English) *</label>
+                        <input type="text" id="new-app-title-en" required placeholder="e.g. My Portfolio" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1.5" data-i18n="iconLabel">আইকন (FontAwesome Class) *</label>
+                    <input type="text" id="new-app-icon" required placeholder="fa-solid fa-globe" value="fa-solid fa-rocket" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1.5" data-i18n="typeLabel">টাইপ সিলেক্ট করুন *</label>
+                    <select id="new-app-type" onchange="toggleAppInputType()" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold">
+                        <option value="url" data-i18n="typeUrlOption">এক্সটার্নাল লিঙ্ক / URL (Website URL)</option>
+                        <option value="code" data-i18n="typeCodeOption">HTML/CSS/JS কোড স্নিপেট</option>
+                    </select>
+                </div>
+
+                <div id="type-url-field">
+                    <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1.5" data-i18n="urlLabel">ওয়েবসাইট URL *</label>
+                    <input type="url" id="new-app-url" placeholder="https://example.com" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div id="type-code-field" class="hidden">
+                    <label class="block font-bold text-gray-700 dark:text-gray-300 mb-1.5" data-i18n="codeLabel">HTML/JS কোড *</label>
+                    <textarea id="new-app-code" rows="5" placeholder="<h1>Hello World</h1><script>...</script>" class="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-3 border-t border-gray-200 dark:border-gray-800">
+                    <button type="button" onclick="closeModal('add-app-modal')" class="px-5 py-2.5 rounded-xl bg-gray-200 dark:bg-gray-800 font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-700 transition-all text-xs" data-i18n="cancelBtn">বাতিল</button>
+                    <button type="submit" id="save-app-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 font-bold text-white shadow-md shadow-blue-500/20 transition-all text-xs" data-i18n="saveBtn">সেভ করুন</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DEPLOYMENT GUIDE MODAL -->
+    <div id="deploy-modal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl p-6 sm:p-8 space-y-5 max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center border-b border-gray-200 dark:border-gray-800 pb-4">
+                <h3 class="font-extrabold text-base sm:text-lg flex items-center gap-2.5">
+                    <i class="fa-solid fa-cloud-arrow-up text-blue-500"></i>
+                    <span data-i18n="deployModalTitle">ফ্রি হোস্টিং ও কাস্টম ডোমেইন গাইড</span>
+                </h3>
+                <button onclick="closeModal('deploy-modal')" class="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 custom-scrollbar overflow-y-auto text-xs sm:text-sm pr-1">
+                <div class="p-4 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/50 rounded-2xl space-y-1.5">
+                    <h4 class="font-bold text-blue-600 dark:text-blue-400 text-sm sm:text-base" data-i18n="deployStep1Title">১. GitHub Pages (সবচেয়ে সহজ)</h4>
+                    <ol class="list-decimal list-inside space-y-1.5 text-gray-700 dark:text-gray-300 leading-relaxed font-medium">
+                        <li data-i18n="deployStep1_1">GitHub-এ একটি নতুন Repository তৈরি করুন।</li>
+                        <li data-i18n="deployStep1_2">এই <code class="bg-gray-200 dark:bg-gray-800 px-1.5 py-0.5 rounded font-mono">index.html</code> ফাইলটি আপলোড করুন।</li>
+                        <li data-i18n="deployStep1_3">Repository-এর <b>Settings > Pages</b>-এ গিয়ে Source হিসেবে <code class="bg-gray-200 dark:bg-gray-800 px-1.5 py-0.5 rounded font-mono">main</code> branch সিলেক্ট করুন।</li>
+                        <li data-i18n="deployStep1_4">১ মিনিটের মধ্যে আপনার লিঙ্ক রেডি হয়ে যাবে (<code class="text-blue-500">https://username.github.io/repo-name</code>)!</li>
+                    </ol>
+                </div>
+
+                <div class="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 rounded-2xl space-y-1.5">
+                    <h4 class="font-bold text-emerald-600 dark:text-emerald-400 text-sm sm:text-base" data-i18n="deployStep2Title">২. Netlify বা Vercel</h4>
+                    <p class="text-gray-700 dark:text-gray-300 leading-relaxed font-medium" data-i18n="deployStep2Desc">
+                        Netlify বা Vercel-এ অ্যাকাউন্ট খুলে এই <code class="bg-gray-200 dark:bg-gray-800 px-1.5 py-0.5 rounded font-mono">index.html</code> ফাইলটি সরাসরি Drag & Drop করে ১ সেকেন্ডেই ওয়েবসাইট লাইভ করে ফেলতে পারবেন!
+                    </p>
+                </div>
+
+                <div class="p-4 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/50 rounded-2xl space-y-1.5">
+                    <h4 class="font-bold text-purple-600 dark:text-purple-400 text-sm sm:text-base" data-i18n="deployStep3Title">৩. কাস্টম ডোমেইন সেটআপ</h4>
+                    <p class="text-gray-700 dark:text-gray-300 leading-relaxed font-medium" data-i18n="deployStep3Desc">
+                        আপনার কেনা ডোমেইনটির (যেমন: <code class="bg-gray-200 dark:bg-gray-800 px-1.5 py-0.5 rounded font-mono">mydashboard.com</code>) DNS Setting-এ গিয়ে Netlify/GitHub/Vercel-এর CNAME Record বা A-Record অ্যাড করলেই কাস্টম ডোমেইন লাইভ হয়ে যাবে।
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-3 border-t border-gray-200 dark:border-gray-800">
+                <button onclick="closeModal('deploy-modal')" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs" data-i18n="gotItBtn">বুঝেছি!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BACKUP / EXPORT MODAL -->
+    <div id="backup-modal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-3xl w-full max-w-md overflow-hidden shadow-2xl p-6 sm:p-8 space-y-5">
+            <div class="flex justify-between items-center border-b border-gray-200 dark:border-gray-800 pb-4">
+                <h3 class="font-extrabold text-base sm:text-lg" data-i18n="backupModalTitle">ডাটা ব্যাকআপ ও ইম্পোর্ট</h3>
+                <button onclick="closeModal('backup-modal')" class="text-gray-400 hover:text-gray-600 dark:hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm">
+                <p class="text-gray-600 dark:text-gray-400 leading-relaxed font-medium" data-i18n="backupModalDesc">
+                    আপনার তৈরি করা কাস্টম অ্যাপস এবং কাস্টম সেটিংস JSON ফাইল হিসেবে এক্সপোর্ট করে রাখলে পরে যেকোনো ডিভাইসে আবার নিয়ে আসতে পারবেন।
+                </p>
+
+                <div class="p-4 bg-gray-50 dark:bg-gray-950 rounded-2xl space-y-2 border border-gray-200 dark:border-gray-800">
+                    <button onclick="exportData()" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl flex items-center justify-center gap-2 text-xs shadow-md shadow-blue-500/20 transition-all">
+                        <i class="fa-solid fa-download text-sm"></i>
+                        <span data-i18n="exportBtn">JSON ডাটা এক্সপোর্ট করুন</span>
+                    </button>
+                </div>
+
+                <div class="p-4 bg-gray-50 dark:bg-gray-950 rounded-2xl space-y-2 border border-gray-200 dark:border-gray-800">
+                    <label class="block font-bold mb-1 text-gray-700 dark:text-gray-300" data-i18n="importLabel">JSON ফাইল ইম্পোর্ট করুন:</label>
+                    <input type="file" id="import-file" accept=".json" onchange="importData(event)" class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 dark:file:bg-blue-950 dark:file:text-blue-300 font-medium">
+                </div>
+
+                <!-- RESET BUTTON -->
+                <div class="p-4 bg-rose-50 dark:bg-rose-950/30 rounded-2xl space-y-2 border border-rose-200 dark:border-rose-900/50">
+                    <button onclick="resetAllData()" class="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl flex items-center justify-center gap-2 text-xs shadow-md shadow-rose-500/20 transition-all">
+                        <i class="fa-solid fa-rotate-left text-sm"></i>
+                        <span data-i18n="resetBtn">অ্যাপ ড্যাশবোর্ড রিসেট করুন</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT ARCHITECTURE -->
+    <script>
+        // --- TRANSLATION DICTIONARY ---
+        const i18n = {
+            bn: {
+                mainMenu: "প্রধান মেনু",
+                overview: "ওভারভিউ",
+                customApps: "কাস্টম অ্যাপস",
+                addBtn: "+ যুক্ত করুন",
+                deployGuide: "হোস্টিং ও ডোমেইন গাইড",
+                backupImport: "ডাটা ব্যাকআপ / ইম্পোর্ট",
+                topbarOverview: "মাস্টার ড্যাশবোর্ড ওভারভিউ",
+                newApp: "নতুন অ্যাপ",
+                portableBadge: "১০০% পোর্টেবল ড্যাশবোর্ড",
+                heroTitle: "আপনার সমস্ত প্রয়োজনীয় অ্যাপস এক জায়গায়!",
+                heroDesc: "আপনার নিজস্ব কাস্টম অ্যাপস বা ওয়েবসাইট ইনজেক্ট করুন এবং খুব সহজেই GitHub Pages বা Netlify-তে বিনামূল্যে হোস্ট করুন।",
+                addCustomAppHero: "+ কাস্টম অ্যাপ যুক্ত করুন",
+                deployGuideHero: "হোস্ট করার নিয়ম দেখুন",
+                appCollection: "অ্যাপ্লিকেশন কালেকশন",
+                searchPlaceholder: "অ্যাপ খুঁজুন...",
+                noApps: "কোনো কাস্টম অ্যাপ খুঁজে পাওয়া যায়নি। নতুন অ্যাপ যোগ করুন!",
+                running: "রানিং: ",
+                runningStatus: "রানিং অ্যাপ",
+                runBtn: "রান করুন",
+                noCustomAppsSidebar: "কোনো কাস্টম অ্যাপ নেই",
+                exitToast: "অ্যাপ বন্ধ করতে আবার ব্যাক বাটনে চাপুন",
+                // Modal Add/Edit App
+                addAppTitle: "নতুন কাস্টম অ্যাপ যুক্ত করুন",
+                editAppTitle: "অ্যাপের তথ্য আপডেট করুন",
+                appNameBnLabel: "অ্যাপের নাম (বাংলা) *",
+                appNameEnLabel: "App Name (English) *",
+                iconLabel: "আইকন (FontAwesome Class) *",
+                typeLabel: "টাইপ সিলেক্ট করুন *",
+                typeUrlOption: "এক্সটার্নাল লিঙ্ক / URL (Website URL)",
+                typeCodeOption: "HTML/CSS/JS কোড স্নিপেট",
+                urlLabel: "ওয়েবসাইট URL *",
+                codeLabel: "HTML/JS কোড *",
+                cancelBtn: "বাতিল",
+                saveBtn: "সেভ করুন",
+                updateBtn: "আপডেট করুন",
+                // Deploy Modal
+                deployModalTitle: "ফ্রি হোস্টিং ও কাস্টম ডোমেইন গাইড",
+                deployStep1Title: "১. GitHub Pages (সবচেয়ে সহজ)",
+                deployStep1_1: "GitHub-এ একটি নতুন Repository তৈরি করুন।",
+                deployStep1_2: "এই index.html ফাইলটি আপলোড করুন।",
+                deployStep1_3: "Repository-এর Settings > Pages-এ গিয়ে Source হিসেবে main branch সিলেক্ট করুন।",
+                deployStep1_4: "১ মিনিটের মধ্যে আপনার লিঙ্ক রেডি হয়ে যাবে!",
+                deployStep2Title: "২. Netlify বা Vercel",
+                deployStep2Desc: "Netlify বা Vercel-এ অ্যাকাউন্ট খুলে এই index.html ফাইলটি সরাসরি Drag & Drop করে ১ সেকেন্ডেই ওয়েবসাইট লাইভ করে ফেলতে পারবেন!",
+                deployStep3Title: "৩. কাস্টম ডোমেইন সেটআপ",
+                deployStep3Desc: "আপনার কেনা ডোমেইনটির (যেমন: mydashboard.com) DNS Setting-এ গিয়ে Netlify/GitHub/Vercel-এর CNAME Record বা A-Record অ্যাড করলেই কাস্টম ডোমেইন লাইভ হয়ে যাবে।",
+                gotItBtn: "বুঝেছি!",
+                // Backup Modal
+                backupModalTitle: "ডাটা ব্যাকআপ ও ইম্পোর্ট",
+                backupModalDesc: "আপনার তৈরি করা কাস্টম অ্যাপস এবং কাস্টম সেটিংস JSON ফাইল হিসেবে এক্সপোর্ট করে রাখলে পরে যেকোনো ডিভাইসে আবার নিয়ে আসতে পারবেন।",
+                exportBtn: "JSON ডাটা এক্সপোর্ট করুন",
+                importLabel: "JSON ফাইল ইম্পোর্ট করুন:",
+                confirmDelete: "আপনি কি নিশ্চিত যে এই কাস্টম অ্যাপটি মুছে ফেলতে চান?",
+                importSuccess: "ডাটা সফলভাবে ইম্পোর্ট হয়েছে!",
+                invalidJson: "ভুল JSON ফাইল!",
+                resetBtn: "অ্যাপ ড্যাশবোর্ড রিসেট করুন",
+                confirmReset: "আপনি কি নিশ্চিত যে সব ডাটা মুছে রিসেট করতে চান? সমস্ত কাস্টম অ্যাপস ডিলিট হয়ে যাবে।"
+            },
+            en: {
+                mainMenu: "MAIN MENU",
+                overview: "Overview",
+                customApps: "CUSTOM APPS",
+                addBtn: "+ Add New",
+                deployGuide: "Hosting & Domain Guide",
+                backupImport: "Data Backup / Import",
+                topbarOverview: "Master Dashboard Overview",
+                newApp: "New App",
+                portableBadge: "100% PORTABLE DASHBOARD",
+                heroTitle: "All Your Workspace Apps in One Place!",
+                heroDesc: "Inject your own custom web apps or external URLs and easily host for free on GitHub Pages or Netlify.",
+                addCustomAppHero: "+ Add Custom App",
+                deployGuideHero: "Hosting Guide",
+                appCollection: "APPLICATION COLLECTION",
+                searchPlaceholder: "Search apps...",
+                noApps: "No custom apps found. Add a new app!",
+                running: "Running: ",
+                runningStatus: "Running App",
+                runBtn: "Launch App",
+                noCustomAppsSidebar: "No custom apps added",
+                exitToast: "Press back again to exit",
+                // Modal Add/Edit App
+                addAppTitle: "Add New Custom App",
+                editAppTitle: "Edit Custom App Details",
+                appNameBnLabel: "App Name (Bangla) *",
+                appNameEnLabel: "App Name (English) *",
+                iconLabel: "Icon (FontAwesome Class) *",
+                typeLabel: "Select Type *",
+                typeUrlOption: "External Link / URL (Website URL)",
+                typeCodeOption: "HTML/CSS/JS Code Snippet",
+                urlLabel: "Website URL *",
+                codeLabel: "HTML/JS Code *",
+                cancelBtn: "Cancel",
+                saveBtn: "Save App",
+                updateBtn: "Update App",
+                // Deploy Modal
+                deployModalTitle: "Free Hosting & Custom Domain Guide",
+                deployStep1Title: "1. GitHub Pages (Easiest)",
+                deployStep1_1: "Create a new repository on GitHub.",
+                deployStep1_2: "Upload this index.html file.",
+                deployStep1_3: "Go to Repo Settings > Pages, select main branch as source.",
+                deployStep1_4: "Your live site URL will be ready in 1 minute!",
+                deployStep2Title: "2. Netlify or Vercel",
+                deployStep2Desc: "Open an account on Netlify/Vercel and drag & drop this index.html file to make it live instantly!",
+                deployStep3Title: "3. Custom Domain Setup",
+                deployStep3Desc: "Add Netlify/GitHub CNAME or A-Record in your domain DNS settings (e.g. mydashboard.com) to link your custom domain.",
+                gotItBtn: "Got it!",
+                // Backup Modal
+                backupModalTitle: "Data Backup & Import",
+                backupModalDesc: "Export your custom apps data as a JSON file to transfer or backup across devices.",
+                exportBtn: "Export JSON Data",
+                importLabel: "Import JSON File:",
+                confirmDelete: "Are you sure you want to delete this custom app?",
+                importSuccess: "Data imported successfully!",
+                invalidJson: "Invalid JSON file!",
+                resetBtn: "Reset Dashboard Data",
+                confirmReset: "Are you sure you want to reset all data? All custom apps will be deleted."
+            }
+        };
+
+        // --- GLOBAL STATE ---
+        let customApps = [];
+        let activeAppId = null;
+        let currentLang = 'bn'; // Default language Bangla
+        let draggedIndex = null;
+        let lastBackPressTime = 0;
+        let exitToastTimeout = null;
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadLocalData();
+
+            // Load Language Preference
+            const savedLang = localStorage.getItem('hub_lang');
+            if (savedLang && (savedLang === 'bn' || savedLang === 'en')) {
+                currentLang = savedLang;
+            }
+            updateLanguageUI();
+
+            // Load Theme Preference (Default: LIGHT MODE)
+            const savedTheme = localStorage.getItem('hub_theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').className = 'fa-solid fa-moon text-base';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('theme-icon').className = 'fa-solid fa-sun text-base';
+            }
+
+            renderSidebar();
+            renderAppsGrid();
+            updateAppCountBadges();
+            initMobileBackHandler();
+        });
+
+        // --- HARDWARE BACK BUTTON & HISTORY HANDLER ---
+        function initMobileBackHandler() {
+            // Initialize base state and a guard state so back button is captured
+            history.replaceState({ view: 'root' }, '', window.location.href);
+            history.pushState({ view: 'overview' }, '', window.location.href);
+
+            window.addEventListener('popstate', (event) => {
+                // 1. If any modal is open, close it first and restore guard state
+                const openModalEl = ['add-app-modal', 'deploy-modal', 'backup-modal']
+                    .map(id => document.getElementById(id))
+                    .find(el => el && !el.classList.contains('hidden'));
+
+                if (openModalEl) {
+                    openModalEl.classList.add('hidden');
+                    history.pushState({ view: activeAppId ? 'app' : 'overview', appId: activeAppId }, '', window.location.href);
+                    return;
+                }
+
+                // 2. If mobile sidebar is open, close it and restore guard state
+                const sidebar = document.getElementById('sidebar');
+                if (window.innerWidth < 768 && sidebar && !sidebar.classList.contains('-translate-x-full')) {
+                    sidebar.classList.add('-translate-x-full');
+                    document.getElementById('mobile-overlay').classList.add('hidden');
+                    history.pushState({ view: activeAppId ? 'app' : 'overview', appId: activeAppId }, '', window.location.href);
+                    return;
+                }
+
+                // 3. If currently inside an app, return to dashboard overview
+                if (activeAppId !== null) {
+                    switchView('overview', null, true);
+                    history.pushState({ view: 'overview' }, '', window.location.href);
+                    return;
+                }
+
+                // 4. On Dashboard Overview: Double-press within 2 seconds to exit
+                const now = Date.now();
+                if (now - lastBackPressTime < 2000) {
+                    // Second press within 2 seconds: allow browser to exit/go back
+                    hideExitToast();
+                    history.back();
+                } else {
+                    // First press: show bottom toast and re-arm history guard
+                    lastBackPressTime = now;
+                    showExitToast();
+                    history.pushState({ view: 'overview' }, '', window.location.href);
+                }
+            });
+        }
+
+        function showExitToast() {
+            const toast = document.getElementById('exit-toast');
+            const toastText = document.getElementById('exit-toast-text');
+            if (!toast || !toastText) return;
+
+            toastText.innerText = i18n[currentLang].exitToast;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(exitToastTimeout);
+            exitToastTimeout = setTimeout(() => {
+                hideExitToast();
+            }, 2000);
+        }
+
+        function hideExitToast() {
+            const toast = document.getElementById('exit-toast');
+            if (!toast) return;
+            toast.classList.remove('opacity-100', 'translate-y-0');
+            toast.classList.add('opacity-0', 'translate-y-4');
+        }
+
+        // --- LOCAL STORAGE DATA MANAGERS ---
+        function loadLocalData() {
+            const saved = localStorage.getItem('hub_custom_apps');
+            if (saved) {
+                try { customApps = JSON.parse(saved); } catch (e) { customApps = []; }
+            }
+        }
+
+        function saveLocalData() {
+            localStorage.setItem('hub_custom_apps', JSON.stringify(customApps));
+            renderSidebar();
+            renderAppsGrid();
+            updateAppCountBadges();
+        }
+
+        function updateAppCountBadges() {
+            const count = customApps.length;
+            const sidebarBadge = document.getElementById('app-count-badge');
+            const heroBadge = document.getElementById('hero-app-count-badge');
+            if (sidebarBadge) sidebarBadge.innerText = count;
+            if (heroBadge) {
+                heroBadge.innerText = currentLang === 'bn' ? `ইনস্টল করা অ্যাপ: ${count}` : `Installed Apps: ${count}`;
+            }
+        }
+
+        // --- LANGUAGE SWITCHER ---
+        function toggleLanguage() {
+            currentLang = currentLang === 'bn' ? 'en' : 'bn';
+            localStorage.setItem('hub_lang', currentLang);
+            updateLanguageUI();
+            renderSidebar();
+            renderAppsGrid();
+            updateAppCountBadges();
+            if (activeAppId) {
+                const app = customApps.find(a => a.id === activeAppId);
+                if (app) {
+                    const title = getAppTitle(app);
+                    document.getElementById('topbar-title').innerText = title;
+                    document.getElementById('active-app-status').innerText = i18n[currentLang].running + title;
+                }
+            }
+        }
+
+        function getAppTitle(app) {
+            if (currentLang === 'en' && app.titleEn) return app.titleEn;
+            if (currentLang === 'bn' && app.titleBn) return app.titleBn;
+            return app.title || app.titleBn || app.titleEn || "Untitled App";
+        }
+
+        function updateLanguageUI() {
+            document.documentElement.lang = currentLang;
+            document.getElementById('lang-btn-text').innerText = currentLang === 'bn' ? 'EN' : 'BN';
+            document.getElementById('app-search').placeholder = i18n[currentLang].searchPlaceholder;
+            const toastText = document.getElementById('exit-toast-text');
+            if (toastText) toastText.innerText = i18n[currentLang].exitToast;
+            updateAppCountBadges();
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (i18n[currentLang][key]) {
+                    el.innerText = i18n[currentLang][key];
+                }
+            });
+        }
+
+        // --- SIDEBAR & VIEW SWITCHING ---
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function switchView(viewName, appId = null, fromPopState = false) {
+            const overviewView = document.getElementById('view-overview');
+            const appView = document.getElementById('view-app');
+            const topbarTitle = document.getElementById('topbar-title');
+
+            // Reset active sidebar highlights
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('bg-blue-50', 'text-blue-600', 'dark:bg-blue-950/60', 'dark:text-blue-400'));
+
+            if (viewName === 'overview') {
+                overviewView.classList.remove('hidden');
+                appView.classList.add('hidden');
+                appView.classList.remove('flex');
+                topbarTitle.innerText = i18n[currentLang].topbarOverview;
+                document.getElementById('nav-overview').classList.add('bg-blue-50', 'text-blue-600', 'dark:bg-blue-950/60', 'dark:text-blue-400');
+                activeAppId = null;
+            } else if (viewName === 'app' && appId) {
+                overviewView.classList.add('hidden');
+                appView.classList.remove('hidden');
+                appView.classList.add('flex');
+                
+                loadAppIntoCanvas(appId);
+                
+                // Highlight active in sidebar
+                const activeNav = document.getElementById('nav-' + appId);
+                if (activeNav) activeNav.classList.add('bg-blue-50', 'text-blue-600', 'dark:bg-blue-950/60', 'dark:text-blue-400');
+
+                if (!fromPopState) {
+                    history.pushState({ view: 'app', appId: appId }, '', window.location.href);
+                }
+            }
+
+            // Close sidebar on mobile after click
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('mobile-overlay').classList.add('hidden');
+            }
+        }
+
+        // --- RENDER SIDEBAR CUSTOM APPS (WITH DRAG & DROP + TOUCH SUPPORT) ---
+        function renderSidebar() {
+            const customContainer = document.getElementById('custom-apps-list');
+
+            if (customApps.length === 0) {
+                customContainer.innerHTML = `<div class="px-3 py-2 text-xs text-gray-400 italic">${i18n[currentLang].noCustomAppsSidebar}</div>`;
+            } else {
+                customContainer.innerHTML = customApps.map((app, index) => {
+                    const title = getAppTitle(app);
+                    const isActive = activeAppId === app.id;
+                    return `
+                        <div draggable="true" data-index="${index}"
+                             ondragstart="handleDragStart(event, ${index})"
+                             ondragover="handleDragOver(event)"
+                             ondragleave="handleDragLeave(event)"
+                             ondrop="handleDrop(event, ${index})"
+                             ondragend="handleDragEnd(event)"
+                             class="sidebar-app-item group flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-all select-none border border-transparent">
+                            
+                            <!-- Drag Handle -->
+                            <span ontouchstart="handleTouchStart(event, ${index})"
+                                  ontouchmove="handleTouchMove(event)"
+                                  ontouchend="handleTouchEnd(event)"
+                                  class="drag-handle cursor-grab active:cursor-grabbing text-gray-300 dark:text-gray-600 hover:text-blue-500 dark:hover:text-blue-400 pr-2 py-1 flex items-center"
+                                  title="ড্র্যাগ করে উপরে-নিচে নিন">
+                                <i class="fa-solid fa-grip-vertical text-xs"></i>
+                            </span>
+
+                            <button onclick="switchView('app', '${app.id}')" id="nav-${app.id}" class="nav-item flex items-center gap-2.5 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-300 truncate flex-1 text-left ${isActive ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 px-2 py-1 rounded-lg' : ''}">
+                                <i class="${app.icon || 'fa-solid fa-rocket'} text-blue-500 text-sm w-4 shrink-0"></i>
+                                <span class="truncate">${title}</span>
+                            </button>
+
+                            <div class="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all shrink-0 ml-1">
+                                <button onclick="openEditAppModal('${app.id}')" class="p-1 text-gray-400 hover:text-blue-500 transition-all" title="Edit">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+                                <button onclick="deleteCustomApp('${app.id}')" class="p-1 text-gray-400 hover:text-rose-500 transition-all" title="Delete">
+                                    <i class="fa-solid fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // --- DESKTOP DRAG & DROP HANDLERS ---
+        function handleDragStart(e, index) {
+            draggedIndex = index;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', index);
+            setTimeout(() => {
+                e.target.classList.add('dragging-item');
+            }, 0);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const item = e.currentTarget;
+            const rect = item.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            item.classList.remove('drag-over-top', 'drag-over-bottom');
+            if (e.clientY < midY) {
+                item.classList.add('drag-over-top');
+            } else {
+                item.classList.add('drag-over-bottom');
+            }
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
+        }
+
+        function handleDrop(e, targetIndex) {
+            e.preventDefault();
+            const item = e.currentTarget;
+            item.classList.remove('drag-over-top', 'drag-over-bottom');
+            if (draggedIndex === null || draggedIndex === targetIndex) return;
+
+            reorderCustomApps(draggedIndex, targetIndex);
+            draggedIndex = null;
+        }
+
+        function handleDragEnd(e) {
+            document.querySelectorAll('.sidebar-app-item').forEach(el => {
+                el.classList.remove('dragging-item', 'drag-over-top', 'drag-over-bottom');
+            });
+            draggedIndex = null;
+        }
+
+        // --- MOBILE TOUCH DRAG & DROP HANDLERS ---
+        let touchDraggedIndex = null;
+        let touchTargetIndex = null;
+
+        function handleTouchStart(e, index) {
+            touchDraggedIndex = index;
+            touchTargetIndex = index;
+            const row = e.currentTarget.closest('.sidebar-app-item');
+            if (row) row.classList.add('dragging-item');
+        }
+
+        function handleTouchMove(e) {
+            if (touchDraggedIndex === null) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const items = document.querySelectorAll('.sidebar-app-item');
+            
+            items.forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+
+            const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+            const targetRow = elemBelow ? elemBelow.closest('.sidebar-app-item') : null;
+
+            if (targetRow) {
+                const idx = parseInt(targetRow.getAttribute('data-index'), 10);
+                if (!isNaN(idx)) {
+                    touchTargetIndex = idx;
+                    const rect = targetRow.getBoundingClientRect();
+                    if (touch.clientY < rect.top + rect.height / 2) {
+                        targetRow.classList.add('drag-over-top');
+                    } else {
+                        targetRow.classList.add('drag-over-bottom');
+                    }
+                }
+            }
+        }
+
+        function handleTouchEnd(e) {
+            document.querySelectorAll('.sidebar-app-item').forEach(el => {
+                el.classList.remove('dragging-item', 'drag-over-top', 'drag-over-bottom');
+            });
+
+            if (touchDraggedIndex !== null && touchTargetIndex !== null && touchDraggedIndex !== touchTargetIndex) {
+                reorderCustomApps(touchDraggedIndex, touchTargetIndex);
+            }
+            touchDraggedIndex = null;
+            touchTargetIndex = null;
+        }
+
+        function reorderCustomApps(fromIndex, toIndex) {
+            const [movedItem] = customApps.splice(fromIndex, 1);
+            customApps.splice(toIndex, 0, movedItem);
+            saveLocalData();
+        }
+
+        // --- RENDER OVERVIEW GRID ---
+        function renderAppsGrid() {
+            const grid = document.getElementById('apps-grid');
+            const query = (document.getElementById('app-search').value || '').toLowerCase();
+
+            const filtered = customApps.filter(app => {
+                const titleBn = (app.titleBn || '').toLowerCase();
+                const titleEn = (app.titleEn || '').toLowerCase();
+                const desc = (app.desc || '').toLowerCase();
+                return titleBn.includes(query) || titleEn.includes(query) || desc.includes(query);
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-16 text-gray-400 text-xs sm:text-sm font-semibold">${i18n[currentLang].noApps}</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(app => {
+                const title = getAppTitle(app);
+                return `
+                    <div class="glass-panel p-6 rounded-3xl border border-gray-200 dark:border-gray-800 flex flex-col justify-between hover:border-blue-500/50 hover:shadow-xl transition-all duration-300 group">
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-gray-800 flex items-center justify-center text-xl text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform shadow-sm">
+                                    <i class="${app.icon || 'fa-solid fa-rocket'}"></i>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-purple-100 text-purple-700 dark:bg-purple-950/80 dark:text-purple-300">
+                                    ${app.type === 'url' ? 'URL' : 'CODE'}
+                                </span>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-base sm:text-lg tracking-tight text-gray-800 dark:text-gray-100">${title}</h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mt-1 font-medium">${app.desc || (app.type === 'url' ? app.url : 'Custom Code App')}</p>
+                            </div>
+                        </div>
+                        <div class="pt-5 flex items-center justify-between border-t border-gray-100 dark:border-gray-800/80 mt-5">
+                            <button onclick="switchView('app', '${app.id}')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs shadow-md shadow-blue-500/20 flex items-center gap-2 transition-all">
+                                <span>${i18n[currentLang].runBtn}</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </button>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openEditAppModal('${app.id}')" class="text-gray-400 hover:text-blue-500 p-2 text-xs transition-colors" title="Edit">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="deleteCustomApp('${app.id}')" class="text-gray-400 hover:text-rose-500 p-2 text-xs transition-colors" title="Delete">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- APP LOAD ENGINE ---
+        function loadAppIntoCanvas(appId) {
+            activeAppId = appId;
+            const container = document.getElementById('app-canvas-container');
+            const status = document.getElementById('active-app-status');
+            const topbarTitle = document.getElementById('topbar-title');
+
+            const app = customApps.find(a => a.id === appId);
+            if (!app) return;
+
+            const title = getAppTitle(app);
+            topbarTitle.innerText = title;
+            status.innerText = i18n[currentLang].running + title;
+            container.innerHTML = '';
+
+            if (app.type === 'url') {
+                container.innerHTML = `<iframe src="${app.url}" class="w-full h-full border-none" title="${title}"></iframe>`;
+            } else if (app.type === 'code') {
+                const iframe = document.createElement('iframe');
+                iframe.className = 'w-full h-full border-none';
+                container.appendChild(iframe);
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
+                doc.open();
+                doc.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <script src="https://cdn.tailwindcss.com"><\/script>
+                        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+                    </head>
+                    <body class="bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 p-5">
+                        ${app.code}
+                    </body>
+                    </html>
+                `);
+                doc.close();
+            }
+        }
+
+        function reloadActiveApp() {
+            if (activeAppId) loadAppIntoCanvas(activeAppId);
+        }
+
+        // --- CUSTOM APP CREATION, EDITING & DELETION ---
+        function openAddAppModal() {
+            document.getElementById('edit-app-id').value = '';
+            document.getElementById('add-app-form').reset();
+            document.getElementById('modal-app-title').innerText = i18n[currentLang].addAppTitle;
+            document.getElementById('save-app-btn').innerText = i18n[currentLang].saveBtn;
+            toggleAppInputType();
+            openModal('add-app-modal');
+        }
+
+        function openEditAppModal(appId) {
+            const app = customApps.find(a => a.id === appId);
+            if (!app) return;
+
+            document.getElementById('edit-app-id').value = app.id;
+            document.getElementById('new-app-title-bn').value = app.titleBn || '';
+            document.getElementById('new-app-title-en').value = app.titleEn || '';
+            document.getElementById('new-app-icon').value = app.icon || 'fa-solid fa-rocket';
+            document.getElementById('new-app-type').value = app.type || 'url';
+            document.getElementById('new-app-url').value = app.url || '';
+            document.getElementById('new-app-code').value = app.code || '';
+
+            document.getElementById('modal-app-title').innerText = i18n[currentLang].editAppTitle;
+            document.getElementById('save-app-btn').innerText = i18n[currentLang].updateBtn;
+
+            toggleAppInputType();
+            openModal('add-app-modal');
+        }
+
+        function toggleAppInputType() {
+            const type = document.getElementById('new-app-type').value;
+            if (type === 'url') {
+                document.getElementById('type-url-field').classList.remove('hidden');
+                document.getElementById('type-code-field').classList.add('hidden');
+            } else {
+                document.getElementById('type-url-field').classList.add('hidden');
+                document.getElementById('type-code-field').classList.remove('hidden');
+            }
+        }
+
+        function saveCustomApp(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-app-id').value;
+            const titleBn = document.getElementById('new-app-title-bn').value.trim();
+            const titleEn = document.getElementById('new-app-title-en').value.trim();
+            const icon = document.getElementById('new-app-icon').value.trim() || 'fa-solid fa-rocket';
+            const type = document.getElementById('new-app-type').value;
+            const url = document.getElementById('new-app-url').value.trim();
+            const code = document.getElementById('new-app-code').value;
+
+            if (editId) {
+                const appIndex = customApps.findIndex(a => a.id === editId);
+                if (appIndex !== -1) {
+                    customApps[appIndex] = {
+                        ...customApps[appIndex],
+                        titleBn: titleBn,
+                        titleEn: titleEn,
+                        icon: icon,
+                        type: type,
+                        url: type === 'url' ? url : null,
+                        code: type === 'code' ? code : null,
+                        desc: type === 'url' ? url : 'HTML/JS Code App'
+                    };
+                }
+                saveLocalData();
+                closeModal('add-app-modal');
+                if (activeAppId === editId) {
+                    loadAppIntoCanvas(editId);
+                }
+            } else {
+                const newApp = {
+                    id: 'custom-' + Date.now(),
+                    titleBn: titleBn,
+                    titleEn: titleEn,
+                    icon: icon,
+                    type: type,
+                    url: type === 'url' ? url : null,
+                    code: type === 'code' ? code : null,
+                    desc: type === 'url' ? url : 'HTML/JS Code App'
+                };
+
+                customApps.push(newApp);
+                saveLocalData();
+                closeModal('add-app-modal');
+                document.getElementById('add-app-form').reset();
+                switchView('app', newApp.id);
+            }
+        }
+
+        function deleteCustomApp(appId) {
+            if (confirm(i18n[currentLang].confirmDelete)) {
+                customApps = customApps.filter(a => a.id !== appId);
+                saveLocalData();
+                if (activeAppId === appId) switchView('overview');
+            }
+        }
+
+        // --- RESET DASHBOARD DATA ---
+        function resetAllData() {
+            if (confirm(i18n[currentLang].confirmReset)) {
+                customApps = [];
+                saveLocalData();
+                closeModal('backup-modal');
+                switchView('overview');
+            }
+        }
+
+        // --- MODAL HELPERS ---
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // --- THEME & UTILS ---
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            document.getElementById('theme-icon').className = isDark ? 'fa-solid fa-moon text-base' : 'fa-solid fa-sun text-base';
+            localStorage.setItem('hub_theme', isDark ? 'dark' : 'light');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        // --- EXPORT & IMPORT DATA ---
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ customApps }, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", "master_hub_custom_apps.json");
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const parsed = JSON.parse(event.target.result);
+                    if (parsed.customApps && Array.isArray(parsed.customApps)) {
+                        customApps = parsed.customApps;
+                        saveLocalData();
+                        alert(i18n[currentLang].importSuccess);
+                        closeModal('backup-modal');
+                        e.target.value = '';
+                    }
+                } catch (err) {
+                    alert(i18n[currentLang].invalidJson);
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
